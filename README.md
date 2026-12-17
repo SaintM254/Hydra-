@@ -13,9 +13,9 @@ Android allows an update only when the existing app and the new APK have the sam
 To configure a persistent release key, create a PKCS12 keystore on a trusted machine (or use your existing release keystore):
 
 ```sh
-keytool -genkeypair -v -keystore hydra-release.p12 -storetype PKCS12 \\
+keytool -genkeypair -v -keystore hydra-release.p12 -storetype PKCS12 \
   -alias hydraplus -keyalg RSA -keysize 3072 -validity 10000
-base64 < hydra-release.p12 | tr -d '\\n' > hydra-release.base64
+base64 < hydra-release.p12 | tr -d '\n' > hydra-release.base64
 ```
 
 In GitHub **Settings → Secrets and variables → Actions**, add repository secrets `HYDRA_KEYSTORE_BASE64` (the base64 file contents), `HYDRA_STORE_PASSWORD`, `HYDRA_KEY_ALIAS`, and `HYDRA_KEY_PASSWORD`. Never commit the keystore, base64 file, or passwords. Keep an offline backup of the keystore and passwords in a secure location. For PKCS12, use the same password for the store and key. GitHub Actions compiles a test APK first, then requires those secrets to produce a signed `Hydra+ v<version>.apk` and attach it to the appropriate release. Without them it deliberately fails before publishing rather than silently shipping an APK with a disposable signature. After setting secrets, rerun the tagged workflow in Actions. Manual runs and pushes to `main` publish a rolling prerelease; version tags publish tagged releases. Download the APK from **Releases**.
