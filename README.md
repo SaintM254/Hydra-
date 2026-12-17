@@ -21,3 +21,7 @@ base64 < hydra-release.p12 | tr -d '\n' > hydra-release.base64
 In GitHub **Settings → Secrets and variables → Actions**, add repository secrets `HYDRA_KEYSTORE_BASE64` (the base64 file contents), `HYDRA_STORE_PASSWORD`, `HYDRA_KEY_ALIAS`, and `HYDRA_KEY_PASSWORD`. Never commit the keystore, base64 file, or passwords. Keep an offline backup of the keystore and passwords in a secure location. For PKCS12, use the same password for the store and key. GitHub Actions compiles a test APK first, then requires those secrets to produce a signed `Hydra+ v<version>.apk` and attach it to the appropriate release. Without them it deliberately fails before publishing rather than silently shipping an APK with a disposable signature. After setting secrets, rerun the tagged workflow in Actions. Manual runs and pushes to `main` publish a rolling prerelease; version tags publish tagged releases. Download the APK from **Releases**.
 
 For a local release build, set `HYDRA_STORE_FILE` to the absolute path of the keystore and set `HYDRA_STORE_PASSWORD`, `HYDRA_KEY_ALIAS`, and `HYDRA_KEY_PASSWORD` in your environment, then run `gradle assembleRelease`.
+
+## Profile photo and storage
+
+Tap the member card in Settings to change the display name or choose a profile photo. Hydra+ uses Android's document picker to access only the photo you select, then stores a resized copy in its private app storage. It does not need broad storage permissions; settings, logs, and profile data remain on the device and are removed if you uninstall the app.
