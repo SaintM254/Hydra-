@@ -9,6 +9,7 @@ on:
       - 'docs/app icon.jpeg'
       - 'docs/hydra-demo.html'
       - 'docs/new mockups/**'
+      - 'docs/site-mockups/**'
       - 'scripts/prepare-pages.sh'
       - '.github/workflows/pages.yml'
   workflow_dispatch:

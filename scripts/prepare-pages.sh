@@ -9,8 +9,8 @@ cp "$root/index.html" "$root/website.css" "$out/"
 cp "$root/docs/app mockup.png" "$out/docs/app mockup.png"
 cp "$root/docs/app icon.jpeg" "$out/docs/app icon.jpeg"
 cp "$root/docs/hydra-demo.html" "$out/docs/hydra-demo.html"
-mkdir -p "$out/docs/new mockups"
-cp "$root/docs/new mockups/23%.png" "$root/docs/new mockups/52%.png" "$root/docs/new mockups/80%.png" "$out/docs/new mockups/"
+mkdir -p "$out/docs/site-mockups"
+cp "$root/docs/site-mockups/"*.png "$out/docs/site-mockups/"
 
 # A release event can arrive before its APK is attached. Wait rather than
 # deploying a broken link. The Pages file always represents GitHub's latest
