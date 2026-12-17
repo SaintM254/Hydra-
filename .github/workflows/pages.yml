@@ -5,7 +5,6 @@ on:
     paths:
       - 'index.html'
       - 'website.css'
-      - 'website.js'
       - 'docs/app mockup.png'
       - 'docs/app icon.jpeg'
       - 'scripts/prepare-pages.sh'
@@ -71,3 +70,19 @@ jobs:
           exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify the direct APK download
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          apk_name=$(jq -er .file "$RUNNER_TEMP/hydra-site/release.json")
+          for attempt in {1..12}; do
+            status=$(curl --silent --show-error --max-time 20 --output "$RUNNER_TEMP/published.apk" --write-out '%{http_code}' "${SITE_URL%/}/$apk_name" || true)
+            if [ "$status" = 200 ] && cmp -s "$RUNNER_TEMP/published.apk" "$RUNNER_TEMP/hydra-site/$apk_name"; then
+              echo 'Direct download returned HTTP 200 and matches the release APK.'
+              exit 0
+            fi
+            echo "Waiting for the direct APK (HTTP $status, attempt $attempt/12)..."
+            sleep 5
+          done
+          echo '::error::The deployed APK did not return HTTP 200 with the expected contents.'
+          exit 1
