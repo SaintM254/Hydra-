@@ -1,0 +1,43 @@
+name: Build and publish Android APK
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Assemble debug APK
+        run: gradle --no-daemon assembleDebug
+      - name: Name APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk HydraPlus-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HydraPlus-debug
+          path: HydraPlus-debug.apk
+      - name: Publish rolling release
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-build
+          name: Latest build
+          prerelease: true
+          make_latest: false
+          files: HydraPlus-debug.apk
+      - name: Publish tagged release
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          files: HydraPlus-debug.apk
