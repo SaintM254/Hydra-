@@ -24,7 +24,7 @@ public class MainActivity extends Activity {
     GradientDrawable bg(int color,float radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
-    TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(android.graphics.Typeface.DEFAULT,1);t.setIncludeFontPadding(true);return t;}
+    TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(android.graphics.Typeface.create("sans-serif-black",android.graphics.Typeface.NORMAL));t.setIncludeFontPadding(true);return t;}
     void pad(View v,int a,int b,int c,int d){v.setPadding(dp(a),dp(b),dp(c),dp(d));}
     LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w<0?w:dp(w),h<0?h:dp(h));}
     void space(LinearLayout l,int h){l.addView(new View(this),lp(1,h));}
@@ -48,17 +48,44 @@ public class MainActivity extends Activity {
     }
     private void header(String title){TextView t=text(title,30,WHITE,true);pad(t,10,14,0,15);upper.addView(t);}
     private void homeTop(){
-        android.widget.FrameLayout hero=new android.widget.FrameLayout(this);upper.addView(hero,lp(-1,Math.max(230,Math.min(350,(int)(getResources().getDisplayMetrics().heightPixels/getResources().getDisplayMetrics().density*.39)))));
-        TextView percent=text(Math.round(total(System.currentTimeMillis())*100f/goal())+"%",86,CORAL,true); percent.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(-1,-1);pp.rightMargin=dp(12);hero.addView(percent,pp);
-        ImageView bottle=new ImageView(this);bottle.setImageResource(com.hydraplus.app.R.drawable.bottle);bottle.setScaleType(ImageView.ScaleType.FIT_CENTER);FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(135),-1,Gravity.LEFT|Gravity.CENTER_VERTICAL);bp.leftMargin=dp(5);hero.addView(bottle,bp);
-        TextView completed=text("Completed",16,WHITE,false);FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,-2,Gravity.RIGHT|Gravity.BOTTOM);cp.rightMargin=dp(12);cp.bottomMargin=dp(24);hero.addView(completed,cp);
-        TextView action=text("DO  ›",15,0xffbdc4ff,true);FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(-2,-2,Gravity.RIGHT|Gravity.TOP);ap.rightMargin=dp(12);ap.topMargin=dp(40);hero.addView(action,ap);action.setOnClickListener(v->sheet.requestFocus());
-        LinearLayout stats=row();pad(stats,12,0,0,15);upper.addView(stats);metric(stats,"✦  "+litres(goal()),"Daily goal",WHITE);metric(stats,"▣  "+vol(total(System.currentTimeMillis())),"Consumed",0xffffa0a2);
+        FrameLayout hero=new FrameLayout(this);
+        int heroHeight=Math.max(280, Math.min(460, (int)(getResources().getDisplayMetrics().heightPixels/getResources().getDisplayMetrics().density*.50f)));
+        upper.addView(hero,lp(-1,heroHeight));
+        // Draw the number first so the transparent bottle is genuinely layered over it.
+        View progress=new View(this){
+            final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas canvas){
+                String value=Math.round(total(System.currentTimeMillis())*100f/goal())+"%";
+                paint.setColor(CORAL);paint.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));
+                paint.setTextSize(getWidth()*.45f);
+                float maxWidth=getWidth()*.77f;
+                if(paint.measureText(value)>maxWidth)paint.setTextSize(paint.getTextSize()*maxWidth/paint.measureText(value));
+                canvas.drawText(value,getWidth()-dp(8)-paint.measureText(value),getHeight()*.72f,paint);
+            }
+        };
+        hero.addView(progress,new FrameLayout.LayoutParams(-1,-1));
+        ImageView bottle=new ImageView(this);bottle.setImageResource(R.drawable.bottle);bottle.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels*.37f),-1,Gravity.LEFT|Gravity.CENTER_VERTICAL);bp.leftMargin=dp(3);bp.topMargin=dp(35);bp.bottomMargin=dp(8);hero.addView(bottle,bp);
+        TextView completed=text("Completed",17,WHITE,false);FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,-2,Gravity.RIGHT|Gravity.BOTTOM);cp.rightMargin=dp(12);cp.bottomMargin=dp(38);hero.addView(completed,cp);
+        TextView action=text("DO  ›",15,0xffbdc4ff,true);FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(-2,-2,Gravity.RIGHT|Gravity.TOP);ap.rightMargin=dp(12);ap.topMargin=heroHeight/3;hero.addView(action,ap);action.setContentDescription("Choose amount to add");action.setOnClickListener(v->sheet.requestFocus());
+        LinearLayout stats=row();pad(stats,12,0,0,16);upper.addView(stats);metric(stats,"✦  "+litres(goal()),"Daily goal",WHITE);metric(stats,"▣  "+vol(total(System.currentTimeMillis())),"Consumed",0xffffa0a2);
     }
     private void metric(LinearLayout parent,String val,String label,int color){LinearLayout m=col();parent.addView(m,new LinearLayout.LayoutParams(0,-2,1));m.addView(text(val,18,color,true));m.addView(text("     "+label,11,0xffd4d9ff,false));}
-    private void homeSheet(){LinearLayout r=row();content.addView(r);TextView n=text(vol(amount),38,Color.BLACK,true);r.addView(n,new LinearLayout.LayoutParams(0,-2,1));TextView add=button("+  Add",18,INK,WHITE);r.addView(add,lp(100,48));add.setOnClickListener(v->add());space(content,15);
-        TextView hint=text("Choose an amount",12,MUTED,false);content.addView(hint);SeekBar seek=new SeekBar(this);seek.setMax(19);seek.setProgress(Math.max(0,Math.min(19,(amount-50)/50)));seek.setProgressTintList(android.content.res.ColorStateList.valueOf(INK));seek.setThumbTintList(android.content.res.ColorStateList.valueOf(INK));content.addView(seek,lp(-1,45));seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int v,boolean user){if(user){amount=50+v*50;n.setText(vol(amount));}}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});
-        LinearLayout ticks=row();for(String s:new String[]{"50","300","550","750","1,000"}){TextView t=text(s,11,MUTED,false);t.setGravity(Gravity.CENTER);ticks.addView(t,new LinearLayout.LayoutParams(0,-2,1));}content.addView(ticks);space(content,8);
+    private void homeSheet(){
+        LinearLayout r=row();content.addView(r);
+        TextView n=text(vol(amount),48,Color.BLACK,true);n.setSingleLine(true);r.addView(n,new LinearLayout.LayoutParams(0,-2,1));
+        TextView add=button("+  Add",18,INK,WHITE);add.setElevation(dp(2));r.addView(add,lp(100,46));add.setOnClickListener(v->add());
+        space(content,14);
+        IntakeSelector selector=new IntakeSelector(n);content.addView(selector,lp(-1,72));
+        LinearLayout ticks=row();for(String label:new String[]{"50","300","550","750","1,000"}){TextView t=text(label,11,MUTED,false);t.setGravity(Gravity.CENTER);ticks.addView(t,new LinearLayout.LayoutParams(0,-2,1));}content.addView(ticks);
+    }
+    private class IntakeSelector extends View {
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);private final TextView value;
+        IntakeSelector(TextView value){super(MainActivity.this);this.value=value;setContentDescription("Intake amount, swipe or tap to select between 50 and 1000 millilitres");setFocusable(true);}
+        @Override protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),step=w/20f;
+            for(int i=0;i<20;i++){float barHeight=dp(14)+i*dp(1.8f);float x=step*(i+.5f);paint.setColor(50+i*50<=amount?INK:0xffbcbfce);float half=Math.min(dp(5),step*.32f);c.drawRoundRect(x-half,h-barHeight-dp(5),x+half,h-dp(5),half,half,paint);}}
+        @Override public boolean onTouchEvent(android.view.MotionEvent event){if(event.getAction()==MotionEvent.ACTION_DOWN||event.getAction()==MotionEvent.ACTION_MOVE||event.getAction()==MotionEvent.ACTION_UP){int index=Math.max(0,Math.min(19,(int)(event.getX()/Math.max(1,getWidth())*20)));amount=50+index*50;value.setText(vol(amount));invalidate();if(event.getAction()==MotionEvent.ACTION_UP)performClick();return true;}return super.onTouchEvent(event);}
+        @Override public boolean performClick(){super.performClick();return true;}
     }
     private void historyTop(){LinearLayout h=row();pad(h,10,12,10,8);upper.addView(h);h.addView(text("History",30,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));for(int i=0;i<3;i++){final int j=i;TextView b=button(new String[]{"Week","Month","Year"}[i],12,i==period?INK:WHITE,i==period?WHITE:0x556f7fff);h.addView(b,lp(55,34));b.setOnClickListener(v->{period=j;render();});}
         Chart chart=new Chart();upper.addView(chart,lp(-1,150));LinearLayout stats=row();pad(stats,12,4,0,15);upper.addView(stats);int days=period==0?7:period==1?30:365;int sum=0,hit=0;Calendar c=Calendar.getInstance();for(int i=0;i<days;i++){int v=total(c.getTimeInMillis());sum+=v;if(v>=goal())hit++;c.add(Calendar.DAY_OF_YEAR,-1);}metric(stats,litres(sum/days),"Daily avg",WHITE);metric(stats,Math.round(hit*100f/days)+"%","Goal rate",WHITE);
@@ -76,7 +103,7 @@ public class MainActivity extends Activity {
     private void notificationsSheet(){JSONArray a;try{a=new JSONArray(p.getString("notifications","[]"));}catch(Exception e){a=new JSONArray();}if(a.length()==0){section("Today");content.addView(text("No notifications yet. Enable Smart Reminders to get a nudge to hydrate.",14,MUTED,false));return;}String last="";for(int i=a.length()-1;i>=0;i--){JSONObject o=a.optJSONObject(i);if(o==null)continue;long t=o.optLong("time");String group=sameDay(t,System.currentTimeMillis())?"Today":"Earlier";if(!group.equals(last)){section(group);last=group;}LinearLayout r=row();pad(r,0,6,0,8);content.addView(r);r.addView(iconBubble("♧"),lp(38,38));LinearLayout labels=col();pad(labels,10,0,0,0);r.addView(labels,new LinearLayout.LayoutParams(0,-2,1));labels.addView(text("Time to Hydrate",17,INK,true));labels.addView(text(o.optString("message"),12,MUTED,false));r.addView(text(new SimpleDateFormat(sameDay(t,System.currentTimeMillis())?"h:mm a":"MMM d",Locale.getDefault()).format(new Date(t)),11,MUTED,false));}}
     private void settingsTop(){header("Settings");LinearLayout profile=row();profile.setBackground(bg(0x556f7fff,20));pad(profile,16,14,16,14);upper.addView(profile);TextView avatar=button("♙",25,0xff263068,WHITE);profile.addView(avatar,lp(52,52));LinearLayout labels=col();pad(labels,15,0,0,0);profile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));labels.addView(text("Hydra+ Member",19,WHITE,true));labels.addView(text("Daily Goal: "+litres(goal()),13,0xffd1d6ff,false));profile.addView(text("›",28,0xffc6ceff,false));space(upper,20);}
     private LinearLayout setting(String icon,String title){LinearLayout r=row();pad(r,0,7,0,7);content.addView(r);r.addView(iconBubble(icon),lp(36,36));TextView name=text(title,17,INK,true);pad(name,12,0,0,0);r.addView(name,new LinearLayout.LayoutParams(0,-2,1));return r;}
-    private void settingsSheet(){section("Preferences");LinearLayout g=setting("♧","Daily Goal");g.addView(text(litres(goal())+"  ›",15,MUTED,false));g.setOnClickListener(v->numberDialog("Daily goal (ml)","goal",goal()));LinearLayout u=setting("▤","Units");TextView units=button(p.getBoolean("oz",false)?"ml  |  OZ":"ML  |  oz",13,0xff27316d,0xffe4e7f1);u.addView(units,lp(82,34));u.setOnClickListener(v->{p.edit().putBoolean("oz",!p.getBoolean("oz",false)).apply();render();});LinearLayout rem=setting("◷","Smart Reminders");rem.addView(toggle());LinearLayout b=setting("♙","Bottle Size");b.addView(text(vol(p.getInt("bottle",350))+"  ›",15,MUTED,false));b.setOnClickListener(v->numberDialog("Bottle size (ml)","bottle",p.getInt("bottle",350)));space(content,12);section("App Settings");LinearLayout n=setting("♧","Notifications");n.addView(text("›",26,MUTED,false));n.setOnClickListener(v->openTab(2));LinearLayout about=setting("✦","About Hydra+");about.addView(text("v1.0  ›",15,MUTED,false));about.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("About Hydra+").setMessage("Hydra+ v1.0\nA little reminder to stay hydrated.").setPositiveButton("OK",null).show());}
+    private void settingsSheet(){section("Preferences");LinearLayout g=setting("♧","Daily Goal");g.addView(text(litres(goal())+"  ›",15,MUTED,false));g.setOnClickListener(v->numberDialog("Daily goal (ml)","goal",goal()));LinearLayout u=setting("▤","Units");TextView units=button(p.getBoolean("oz",false)?"ml  |  OZ":"ML  |  oz",13,0xff27316d,0xffe4e7f1);u.addView(units,lp(82,34));u.setOnClickListener(v->{p.edit().putBoolean("oz",!p.getBoolean("oz",false)).apply();render();});LinearLayout rem=setting("◷","Smart Reminders");rem.addView(toggle());LinearLayout b=setting("♙","Bottle Size");b.addView(text(vol(p.getInt("bottle",350))+"  ›",15,MUTED,false));b.setOnClickListener(v->numberDialog("Bottle size (ml)","bottle",p.getInt("bottle",350)));space(content,12);section("App Settings");LinearLayout n=setting("♧","Notifications");n.addView(text("›",26,MUTED,false));n.setOnClickListener(v->openTab(2));LinearLayout about=setting("✦","About Hydra+");about.addView(text("v1.1  ›",15,MUTED,false));about.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("About Hydra+").setMessage("Hydra+ v1.1\nA little reminder to stay hydrated.").setPositiveButton("OK",null).show());}
     private void numberDialog(String title,String key,int value){EditText input=new EditText(this);input.setInputType(2);input.setText(String.valueOf(value));new AlertDialog.Builder(this).setTitle(title).setView(input).setPositiveButton("Save",(d,w)->{try{int n=Integer.parseInt(input.getText().toString());if(n<50||n>10000)throw new Exception();p.edit().putInt(key,n).apply();if(key.equals("bottle"))amount=n;render();}catch(Exception e){Toast.makeText(this,"Enter a value from 50 to 10,000 ml",Toast.LENGTH_LONG).show();}}).setNegativeButton("Cancel",null).show();}
     private void openTab(int i){tab=i;if(i==2&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},102);render();}
     private class NavIcon extends View {
@@ -92,5 +119,5 @@ public class MainActivity extends Activity {
             c.restore();
         }
     }
-    private void nav(){LinearLayout bar=row();bar.setGravity(Gravity.CENTER);bar.setBackground(bg(WHITE,50));pad(bar,4,4,4,4);LinearLayout.LayoutParams bp=lp(-1,62);bp.topMargin=dp(8);sheet.addView(bar,bp);for(int i=0;i<4;i++){final int j=i;NavIcon icon=new NavIcon(i,i==tab);bar.addView(icon,new LinearLayout.LayoutParams(0,-1,1));icon.setOnClickListener(v->openTab(j));}}
+    private void nav(){LinearLayout bar=row();bar.setGravity(Gravity.CENTER);GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xeefeffff,0xcce9ebf3,0xeefeffff});glass.setCornerRadius(dp(50));glass.setStroke(dp(1),0xffd6d9e4);bar.setBackground(glass);bar.setElevation(dp(5));pad(bar,4,4,4,4);LinearLayout.LayoutParams bp=lp(-1,64);bp.topMargin=dp(8);bp.leftMargin=dp(8);bp.rightMargin=dp(8);sheet.addView(bar,bp);for(int i=0;i<4;i++){final int j=i;NavIcon icon=new NavIcon(i,i==tab);bar.addView(icon,new LinearLayout.LayoutParams(0,-1,1));icon.setOnClickListener(v->openTab(j));}}
 }
