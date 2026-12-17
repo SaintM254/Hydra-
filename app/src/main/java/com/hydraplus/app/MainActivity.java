@@ -84,14 +84,20 @@ public class MainActivity extends Activity {
         View progress=new View(this){
             final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(Canvas canvas){
-                String value=Math.round(total(System.currentTimeMillis())*100f/goal())+"%";
-                paint.setColor(CORAL);paint.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));
+                int percentage=Math.round(total(System.currentTimeMillis())*100f/goal());
+                String value=percentage+"%";
+                paint.setColor(ProgressColor.forPercent(percentage));paint.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));
                 paint.setTextSize(getWidth()*.45f);
                 float maxWidth=getWidth()*.77f;
                 if(paint.measureText(value)>maxWidth)paint.setTextSize(paint.getTextSize()*maxWidth/paint.measureText(value));
-                canvas.drawText(value,getWidth()-dp(8)-paint.measureText(value),getHeight()*.72f,paint);
+                float x=getWidth()-dp(8)-paint.measureText(value), y=getHeight()*.72f;
+                // A subtle dark edge keeps the glyphs distinct through the translucent bottle.
+                paint.setStyle(Paint.Style.STROKE);paint.setStrokeJoin(Paint.Join.ROUND);paint.setStrokeWidth(dp(2));paint.setColor(0xff10145b);canvas.drawText(value,x,y,paint);
+                paint.setStyle(Paint.Style.FILL);paint.setColor(ProgressColor.forPercent(percentage));canvas.drawText(value,x,y,paint);
             }
         };
+        int spokenPercent=Math.round(total(System.currentTimeMillis())*100f/goal());
+        progress.setContentDescription("Daily hydration progress: "+spokenPercent+" percent");
         View bottle=new BottleView();
         FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels*.37f),-1,Gravity.LEFT|Gravity.CENTER_VERTICAL);bp.leftMargin=dp(3);bp.topMargin=dp(35);bp.bottomMargin=dp(8);hero.addView(progress,new FrameLayout.LayoutParams(-1,-1));hero.addView(bottle,bp);
         addHomeBell(hero);

@@ -7,6 +7,8 @@ on:
       - 'website.css'
       - 'docs/app mockup.png'
       - 'docs/app icon.jpeg'
+      - 'docs/hydra-demo.html'
+      - 'docs/new mockups/**'
       - 'scripts/prepare-pages.sh'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
