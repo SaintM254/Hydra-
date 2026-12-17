@@ -1,17 +1,23 @@
 # Hydra+
 
-Hydra+ is a native Android hydration tracker inspired by the four visual references in [`docs/screens`](docs/screens). Open the JPEGs there to compare Home, History, Notifications and Settings; the home bottle artwork is extracted from the Home reference. The app uses a royal-blue canvas, coral accents and a rounded off-white sheet.
+Hydra+ is a native Android hydration tracker. The visual references and launcher icon are in [`docs`](docs). Add water on Home to populate your diary; settings and reminders are stored locally.
 
-## Build and run
+## Build and test
 
-Requirements: Android Studio with Android SDK 35, JDK 17 and Gradle 8.9. Open the repository in Android Studio and run the `app` configuration, or run `gradle assembleDebug`. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Install with `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+Open the project in Android Studio with Android SDK 35, JDK 17, and Gradle 8.9, or run `gradle assembleDebug`. Install `app/build/outputs/apk/debug/app-debug.apk` on a device or emulator. Enable reminders and grant notification permission on Android 13+. Inexact alarms can be delayed by Android's battery management; the app reschedules after delivery or reboot.
 
-The app starts with an empty diary rather than invented intake or notification history. Choose an amount on Home and tap **Add**; totals and history are calculated from your actual logs. Tap a history entry's edit icon to change or delete it. Preferences, diary and delivered reminders are stored locally. The Week/Month/Year summary uses the corresponding trailing calendar-day window; the chart shows the most recent seven days. The unit control changes display units; configuration dialogs accept ml.
+## Release signing and GitHub Releases
 
-## Test reminders
+Android allows an update only when the existing app and the new APK have the same signing certificate. **The v1.0.1 and v1.1 APKs were signed using temporary debug keys from separate GitHub runners. Those keys were not preserved.** A new signing key cannot update those installations; uninstalling the old app removes its locally stored data. Do not uninstall if you need that data. Back up and safely retain the release keystore to support upgrades between all future versions.
 
-On a device or Google APIs emulator, open Notifications or enable Smart Reminders and grant notification permission on Android 13+. Choose a frequency by tapping the frequency panel. Leave the app or restart the device and wait for a reminder; Android may delay inexact, idle-aware alarms due to battery optimization or Doze. The app reschedules after delivery and boot. If permission was denied, enable it in Android's app notification settings before turning reminders on. Disable Smart Reminders to cancel the pending alarm. Notifications use a dedicated Android channel, which can also be controlled in system settings.
+To configure a persistent release key, create a PKCS12 keystore on a trusted machine (or use your existing release keystore):
 
-## GitHub Actions and Releases
+```sh
+keytool -genkeypair -v -keystore hydra-release.p12 -storetype PKCS12 \\
+  -alias hydraplus -keyalg RSA -keysize 3072 -validity 10000
+base64 < hydra-release.p12 | tr -d '\\n' > hydra-release.base64
+```
 
-`.github/workflows/build-apk.yml` builds a **debug-signed** APK on pushes to `main`, version tags (`v*`), or manual **Actions → Build and publish Android APK → Run workflow**. Each run uploads a workflow artifact and attaches the APK to a GitHub Release: `latest-build` (a rolling prerelease) for branch/manual runs, or the version tag for tag runs. Download `HydraPlus-debug.apk` from the repository's **Releases** page or the run's Artifacts section. The workflow needs repository Actions permissions allowing `contents: write` (check Settings → Actions → General). No signing secrets are needed for the debug APK; it is for testing, not Play Store distribution. Use a protected release keystore and a signed release build for production. Only install APKs from sources you trust.
+In GitHub **Settings → Secrets and variables → Actions**, add repository secrets `HYDRA_KEYSTORE_BASE64` (the base64 file contents), `HYDRA_STORE_PASSWORD`, `HYDRA_KEY_ALIAS`, and `HYDRA_KEY_PASSWORD`. Never commit the keystore, base64 file, or passwords. Keep an offline backup of the keystore and passwords in a secure location. For PKCS12, use the same password for the store and key. GitHub Actions compiles a test APK first, then requires those secrets to produce a signed `Hydra+ v<version>.apk` and attach it to the appropriate release. Without them it deliberately fails before publishing rather than silently shipping an APK with a disposable signature. After setting secrets, rerun the tagged workflow in Actions. Manual runs and pushes to `main` publish a rolling prerelease; version tags publish tagged releases. Download the APK from **Releases**.
+
+For a local release build, set `HYDRA_STORE_FILE` to the absolute path of the keystore and set `HYDRA_STORE_PASSWORD`, `HYDRA_KEY_ALIAS`, and `HYDRA_KEY_PASSWORD` in your environment, then run `gradle assembleRelease`.
