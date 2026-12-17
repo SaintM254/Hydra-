@@ -3,8 +3,20 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    # Website-only updates must not build or publish an APK. Tag pushes are
+    # not subject to path filters and still publish versioned releases.
+    paths:
+      - 'app/**'
+      - '*.gradle'
+      - 'gradle.properties'
+      - 'gradle/**'
   pull_request:
     branches: [main]
+    paths:
+      - 'app/**'
+      - '*.gradle'
+      - 'gradle.properties'
+      - 'gradle/**'
   workflow_dispatch:
 permissions:
   contents: write
