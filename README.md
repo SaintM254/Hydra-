@@ -25,3 +25,7 @@ For a local release build, set `HYDRA_STORE_FILE` to the absolute path of the ke
 ## Profile photo and storage
 
 Tap the member card in Settings to change the display name or choose a profile photo. Hydra+ uses Android's document picker to access only the photo you select, then stores a resized copy in its private app storage. It does not need broad storage permissions; settings, logs, and profile data remain on the device and are removed if you uninstall the app.
+
+## Climate and physiological goal estimates
+
+Settings → Preferences includes optional **Climate / Location** and **Physiological Profile** choices. Each picker previews the recommended daily goal before you tap a choice to apply it. The recommendation is the selected base plus the climate adjustment; cool weather has a 2,000 ml minimum. Your existing daily goal is preserved until you select a template, and manually editing it marks it as Custom. Switching units changes the displayed amounts, not the stored millilitres. These are general wellness estimates, not medical advice; individual fluid needs differ. If you have a medical condition, fluid restrictions, pregnancy, or other specific needs, follow your clinician's guidance.
