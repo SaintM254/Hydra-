@@ -5,7 +5,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="${1:-$root/_site}"
 mkdir -p "$out/docs"
-cp "$root/index.html" "$root/website.css" "$root/website.js" "$out/"
+cp "$root/index.html" "$root/website.css" "$out/"
 cp "$root/docs/app mockup.png" "$out/docs/app mockup.png"
 cp "$root/docs/app icon.jpeg" "$out/docs/app icon.jpeg"
 
@@ -32,6 +32,20 @@ if [ "${#files[@]}" -ne 1 ] || [ ! -s "${files[0]:-}" ]; then
   echo 'The latest release did not contain exactly one nonempty APK.' >&2
   exit 1
 fi
-cp "${files[0]}" "$out/hydra-plus.apk"
-printf '%s' "$metadata" | jq '{version: .tag_name, published_at: .published_at}' > "$out/release.json"
+# A versioned same-origin filename prevents a browser from reusing a cached
+# older APK after a new release is published.
+safe_tag="$(printf '%s' "$tag" | LC_ALL=C tr -c 'A-Za-z0-9._-' '_')"
+apk_name="HydraPlus-${safe_tag}.apk"
+cp "${files[0]}" "$out/$apk_name"
+printf '%s' "$metadata" | jq --arg file "$apk_name" '{version: .tag_name, published_at: .published_at, file: $file}' > "$out/release.json"
+python3 - "$out/index.html" "$tag" "$apk_name" <<'PYHTML'
+import html
+import pathlib
+import sys
+path = pathlib.Path(sys.argv[1])
+page = path.read_text(encoding="utf-8")
+page = page.replace('hydra-plus.apk', sys.argv[3])
+page = page.replace('>Latest version</span>', '>' + html.escape(sys.argv[2]) + '</span>')
+path.write_text(page, encoding="utf-8")
+PYHTML
 echo "Prepared Pages with released APK $tag."
