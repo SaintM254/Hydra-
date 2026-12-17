@@ -22,5 +22,6 @@ final class HydrationPlan {
         int result = BASES[safeProfile(profile)] + ADJUSTMENTS[safeClimate(climate)];
         return safeClimate(climate) == 3 ? Math.max(COOL_FLOOR, result) : result;
     }
+    static int goalAfterClimate(int current, boolean custom, int profile, int climate) { return custom ? current : recommend(profile, climate); }
     private HydrationPlan() { }
 }
