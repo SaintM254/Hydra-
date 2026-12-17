@@ -17,11 +17,12 @@ public class ReminderReceiver extends BroadcastReceiver {
         AlarmManager manager = (AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
         manager.cancel(intent(c));
         if (!p.getBoolean("reminders", false)) { p.edit().remove("next").apply(); return; }
-        long next = System.currentTimeMillis() + p.getInt("frequency", 2) * 3600000L;
+        long next = nextAllowed(p, System.currentTimeMillis() + p.getInt("frequency", 2) * 3600000L);
         p.edit().putLong("next", next).apply();
         // Inexact, idle-aware alarms avoid exact-alarm special access and are rescheduled after delivery.
         manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, intent(c));
     }
+    static long nextAllowed(android.content.SharedPreferences p,long time) { return QuietHours.nextAllowed(time,p.getBoolean("quiet_enabled",false),p.getInt("quiet_start",1320),p.getInt("quiet_end",420)); }
     static void channel(Context c) {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "Hydration reminders", NotificationManager.IMPORTANCE_DEFAULT);
@@ -32,6 +33,8 @@ public class ReminderReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         android.content.SharedPreferences p = c.getSharedPreferences(PREFS, 0);
         if (!p.getBoolean("reminders", false)) return;
+        long now=System.currentTimeMillis(), allowed=nextAllowed(p,now);
+        if(allowed>now){p.edit().putLong("next",allowed).apply();((AlarmManager)c.getSystemService(Context.ALARM_SERVICE)).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,allowed,intent(c));return;}
         channel(c);
         if (Build.VERSION.SDK_INT < 33 || c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) {
             Intent open = new Intent(c, MainActivity.class);
