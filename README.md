@@ -39,3 +39,9 @@ Weather Sync is opt-in. It can use your device location or a city you choose fro
 The Home bell opens notifications without leaving the current tab. Enable Smart Reminders in that sheet or open Reminders in Settings to change frequency and quiet hours. Climate templates and Weather Sync have separate rows under Settings → Preferences.
 
 Device location uses Android’s permitted location providers and requests a fresh foreground fix when no recent fix is available. If device Location is off or permission is denied, the app shows options to open settings or select a city. No location is saved for Weather Sync until you confirm it and the weather fetch succeeds.
+
+## Website
+
+The landing page lives in `index.html`, `website.css`, and `website.js`; its phone image is `docs/app mockup.png`. GitHub Pages publishes the site at https://saintm254.github.io/Hydra-/. The Pages workflow copies the APK from the latest stable GitHub Release into the site as `hydra-plus.apk`, so visitors download a same-origin file rather than being sent to a releases page or redirected to a GitHub asset. A `release.json` file supplies the displayed version. The workflow fails rather than publishing if the latest release has no APK or more than one APK.
+
+The Pages workflow deploys on changes to the site on `main`, on manual dispatch, and after releases. The Android release workflow explicitly dispatches the Pages workflow on `main` after publishing a tagged APK (releases made with `GITHUB_TOKEN` do not trigger ordinary release events). The `github-pages` environment must permit deployments from `main`, and Actions must permit the declared Pages and Actions permissions. Site updates can take a few minutes to deploy.

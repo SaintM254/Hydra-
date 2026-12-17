@@ -1,0 +1,57 @@
+name: Publish Hydra+ website
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'website.css'
+      - 'website.js'
+      - 'docs/app mockup.png'
+      - 'docs/app icon.jpeg'
+      - 'scripts/prepare-pages.sh'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+  release:
+    types: [published]
+
+# Serialize deployments: each build downloads the latest stable release.
+concurrency:
+  group: hydra-pages
+  cancel-in-progress: false
+
+jobs:
+  # Release events run on a tag; dispatch on main so the github-pages
+  # environment's main-branch protection is respected.
+  dispatch:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Refresh website on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+  deploy:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare website and latest APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/prepare-pages.sh "$RUNNER_TEMP/hydra-site"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/hydra-site
+      - id: deployment
+        uses: actions/deploy-pages@v4
