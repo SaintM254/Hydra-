@@ -13,3 +13,7 @@ local.properties
 
 # Local GitHub Pages build
 _site/
+
+# JavaScript product animation dependencies and rendered media
+node_modules/
+docs/video/out/
