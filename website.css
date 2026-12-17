@@ -4,13 +4,17 @@
 .progress-guide { background: #f3f4fa; }
 .progress-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 .progress-card { overflow: hidden; border: 1px solid #e1e4ef; border-radius: 28px; background: #fff; }
-.progress-card img { display: block; width: 100%; height: 400px; object-fit: contain; background: #000; }
+.progress-card img { display: block; width: 100%; height: 400px; object-fit: contain; background: #fff; }
 .progress-card > div { padding: 24px; }
 .progress-card h3 { margin: 15px 0 8px; font-size: 1.3rem; }
 .progress-card p, .progress-disclaimer { color: #626a80; line-height: 1.6; }
 .progress-card p { margin: 0; }
-.progress-tag { display: inline-block; border-radius: 99px; padding: 8px 12px; font-size: .72rem; font-weight: 800; letter-spacing: .05em; color: #11162c; }
-.coral-tag { background: #ffb39c; } .amber-tag { background: #ffce75; } .mint-tag { background: #8dffc0; }
+.progress-drop { position: relative; display: inline-grid; width: 104px; height: 121px; place-items: center; vertical-align: middle; }
+.progress-drop svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; }
+.progress-drop > span { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 29px; color: #fff; line-height: 1.1; text-shadow: 0 1px 3px #101a36, 0 0 2px #101a36; }
+.progress-drop strong { font-size: .91rem; font-weight: 850; white-space: nowrap; }
+.progress-drop small { margin-top: 4px; font-size: .6rem; font-weight: 800; letter-spacing: .07em; }
+.coral-drop { color: #ff6b3d; } .amber-drop { color: #ffb020; } .mint-drop { color: #39ff88; }
 .progress-disclaimer { margin: 20px 0 0; font-size: .85rem; }
 @media (max-width: 700px) {
   .progress-grid { grid-template-columns: 1fr; }
