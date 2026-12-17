@@ -1,26 +1,47 @@
 # Hydra+
 
-Hydra+ is a hydration tracking Android application designed around a bold electric royal blue, coral-orange, and off-white card UI with smart hydration reminders, intake logging, progress history, and customizable bottle/goal preferences.
+Hydra+ is a native Android hydration tracker. The visual references and launcher icon are in [`docs`](docs). Add water on Home to populate your diary; settings and reminders are stored locally.
 
-## Screens & Design System
+## Build and test
 
-The app follows a consistent four-tab layout with a floating pill bottom navigation bar (**Home**, **History**, **Notifications**, and **Settings**):
+Open the project in Android Studio with Android SDK 35, JDK 17, and Gradle 8.9, or run `gradle assembleDebug`. Install `app/build/outputs/apk/debug/app-debug.apk` on a device or emulator. Enable reminders and grant notification permission on Android 13+. Inexact alarms can be delayed by Android's battery management; the app reschedules after delivery or reboot.
 
-- **Home**: Displays a clear plastic water bottle with a blue cap, coral-orange completion percentage (`43%`), daily goal (`2.80L`) and consumed volume (`1,200ml`), quick intake presets (`50` to `1,000`), default increment (`350ml`), and an `+ Add` action.
-- **History**: Features a `Week | Month | Year` segmented toggle, a weekly bar chart with a `Goal: 2.80L` target line, summary stats (`2.4L Daily avg` and `86% Goal rate`), and chronological intake logs grouped under `Today` and `Yesterday`.
-- **Notifications**: Includes a `Smart Reminders` toggle (`Every 2 hrs` frequency and scheduled next reminder time) alongside a notification feed grouped under `Today` and `Earlier` (`Time to Hydrate`, `Goal Almost Met!`, `5-Day Streak!`, and `Afternoon Reminder`).
-- **Settings**: Provides profile summary details (`Hydra+ Member`, `Daily Goal: 2.80L`), `Preferences` (`Daily Goal`, `Units` in `ml`/`oz`, `Smart Reminders`, `Bottle Size`), and `App Settings` (`Notifications`, `About Hydra+ v1.0`).
+## Release signing and GitHub Releases
 
-## Reference Assets
+Android allows an update only when the existing app and the new APK have the same signing certificate. **The v1.0.1 and v1.1 APKs were signed using temporary debug keys from separate GitHub runners. Those keys were not preserved.** A new signing key cannot update those installations; uninstalling the old app removes its locally stored data. Do not uninstall if you need that data. Back up and safely retain the release keystore to support upgrades between all future versions.
 
-Add your generated reference screen mockups and app icon to the repository so they stay aligned with the UI implementation:
+To configure a persistent release key, create a PKCS12 keystore on a trusted machine (or use your existing release keystore):
 
-```text
-assets/
-├── reference/
-│   ├── home.png
-│   ├── history.png
-│   ├── notifications.png
-│   └── settings.png
-└── icon/
-    └── hydra-plus-icon.png
+```sh
+keytool -genkeypair -v -keystore hydra-release.p12 -storetype PKCS12 \
+  -alias hydraplus -keyalg RSA -keysize 3072 -validity 10000
+base64 < hydra-release.p12 | tr -d '\n' > hydra-release.base64
+```
+
+In GitHub **Settings → Secrets and variables → Actions**, add repository secrets `HYDRA_KEYSTORE_BASE64` (the base64 file contents), `HYDRA_STORE_PASSWORD`, `HYDRA_KEY_ALIAS`, and `HYDRA_KEY_PASSWORD`. Never commit the keystore, base64 file, or passwords. Keep an offline backup of the keystore and passwords in a secure location. For PKCS12, use the same password for the store and key. GitHub Actions compiles a test APK first, then requires those secrets to produce a signed `Hydra+ v<version>.apk` and attach it to the appropriate release. Without them it deliberately fails before publishing rather than silently shipping an APK with a disposable signature. After setting secrets, rerun the tagged workflow in Actions. Manual runs and pushes to `main` publish a rolling prerelease; version tags publish tagged releases. Download the APK from **Releases**.
+
+For a local release build, set `HYDRA_STORE_FILE` to the absolute path of the keystore and set `HYDRA_STORE_PASSWORD`, `HYDRA_KEY_ALIAS`, and `HYDRA_KEY_PASSWORD` in your environment, then run `gradle assembleRelease`.
+
+## Profile photo and storage
+
+Tap the member card in Settings to change the display name or choose a profile photo. Hydra+ uses Android's document picker to access only the photo you select, then stores a resized copy in its private app storage. It does not need broad storage permissions; settings, logs, and profile data remain on the device and are removed if you uninstall the app.
+
+## Climate and physiological goal estimates
+
+Settings → Preferences includes optional **Climate Presets** and **Physiological Profile** choices. Each picker previews the recommended daily goal before you tap a choice to apply it. The recommendation is the selected base plus the climate adjustment; cool weather has a 2,000 ml minimum. Your existing daily goal is preserved until you select a template, and manually editing it marks it as Custom. All volume values are shown in millilitres (and daily totals in litres). These are general wellness estimates, not medical advice; individual fluid needs differ. If you have a medical condition, fluid restrictions, pregnancy, or other specific needs, follow your clinician's guidance.
+
+## Drinks, containers and reminders
+
+The Drinks tab holds drink types and favorite containers; tap a container to make it the default, or use its edit icon to change or delete it. Home shows the active drink; drink factors are approximate wellness estimates, not medical advice. Logs keep actual and effective amounts (older logs count as water). The daily target recorded with the first intake of a day is used for streaks, so changing your goal later does not rewrite past achievements. History shows current/longest streaks and completion badges. Milestone alerts require notification permission. Settings → Reminders → Quiet Hours accepts 24-hour start/end times; reminders due during the interval are deferred until wake time, including across midnight. Android may still delay alarms for battery management.
+
+Weather Sync is opt-in. It can use your device location or a city you choose from search results. The search text is sent to Open-Meteo geocoding and, if needed, OpenStreetMap Nominatim; coordinates are sent to Open-Meteo for the forecast. Weather Sync is enabled only after selecting a location and successfully fetching its weather. It refreshes when the app resumes after 30 minutes or when requested, and caches its last result. The resulting climate is applied automatically; recommended goals update accordingly, while manually customized goals are preserved. Offline or unavailable location falls back to the saved manual climate. Selecting a manual preset turns Weather Sync off. Disable Weather Sync to stop requests. No API key is required.
+
+The Home bell opens notifications without leaving the current tab. Enable Smart Reminders in that sheet or open Reminders in Settings to change frequency and quiet hours. Climate templates and Weather Sync have separate rows under Settings → Preferences.
+
+Device location uses Android’s permitted location providers and requests a fresh foreground fix when no recent fix is available. If device Location is off or permission is denied, the app shows options to open settings or select a city. No location is saved for Weather Sync until you confirm it and the weather fetch succeeds.
+
+## Website
+
+The landing page lives in `index.html`, `website.css`, and `website.js`; its phone image is `docs/app mockup.png`. GitHub Pages publishes the site at https://saintm254.github.io/Hydra-/. The Pages workflow copies the APK from the latest stable GitHub Release into the site as `hydra-plus.apk`, so visitors download a same-origin file rather than being sent to a releases page or redirected to a GitHub asset. A `release.json` file supplies the displayed version. The workflow fails rather than publishing if the latest release has no APK or more than one APK.
+
+The Pages workflow deploys on changes to the site on `main`, on manual dispatch, and after releases. The Android release workflow explicitly dispatches the Pages workflow on `main` after publishing a tagged APK (releases made with `GITHUB_TOKEN` do not trigger ordinary release events). The `github-pages` environment must permit deployments from `main`, and Actions must permit the declared Pages and Actions permissions. Site updates can take a few minutes to deploy.
