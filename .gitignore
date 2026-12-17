@@ -7,3 +7,6 @@ local.properties
 *.keystore
 *.p12
 *.base64
+
+# Local signing material and other private workspace files
+.local/
