@@ -79,24 +79,24 @@ jobs:
           prerelease: true
           make_latest: false
           files: Hydra+ v*.apk
-      # One-time promotion of the signed v2.0 main build to the stable release.
+      # One-time promotion of the signed v2.1 main build to the stable release.
       # Create the release with its asset together; never replace an existing tag.
-      - name: Publish stable v2.0 if missing
-        id: stable_v2
+      - name: Publish stable v2.1 if missing
+        id: stable_v21
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
-          if [ "$VERSION" != "2.0" ]; then exit 0; fi
-          if gh release view v2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo 'Stable v2.0 already exists; not replacing it.'
+          if [ "$VERSION" != "2.1" ]; then exit 0; fi
+          if gh release view v2.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Stable v2.1 already exists; not replacing it.'
             exit 0
           fi
-          gh release create v2.0 "Hydra+ v2.0.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hydra+ v2.0" --latest --notes "Hydra+ v2.0 adds responsive coral, amber, and mint hydration progress colors and an updated website."
+          gh release create v2.1 "Hydra+ v2.1.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hydra+ v2.1" --latest --notes "Hydra+ v2.1 improves reminder alerts and scheduling, adds reminder status controls, and shows update notes."
           echo 'created=true' >> "$GITHUB_OUTPUT"
-      - name: Refresh website after stable v2.0
-        if: ${{ steps.stable_v2.outputs.created == 'true' }}
+      - name: Refresh website after stable v2.1
+        if: ${{ steps.stable_v21.outputs.created == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
